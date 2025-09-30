@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detector de Estereotipos</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Roboto:wght@400;500&display=swap');
+
+        :root {
+            --primary-color: #f4f4f9;
+            --secondary-color: #ffffff;
+            --accent-color: #5a189a;
+            --highlight-color: #7b2cbf;
+            --text-color: #1b1b1b;
+            --success-color: #2a9d8f;
+            --error-color: #e76f51;
+            --neutral-color: #e9ecef;
+        }
+
+        body {
+            background-color: var(--primary-color);
+            color: var(--text-color);
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: var(--secondary-color);
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 700px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Poppins', sans-serif;
+            color: var(--accent-color);
+            font-size: 2.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        #info-display {
+            display: flex;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--highlight-color);
+            margin-bottom: 1.5rem;
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--neutral-color);
+            background-color: var(--primary-color);
+            border-radius: 4px;
+        }
+        
+        #mision-nombre {
+            color: var(--text-color);
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+            height: 30px;
+        }
+
+        #problema {
+            font-size: 1.2rem;
+            font-weight: 500;
+            font-style: italic;
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+            color: #495057;
+            background-color: var(--neutral-color);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 5px solid var(--highlight-color);
+        }
+        
+        #opciones-area {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .opcion-btn {
+            background-color: var(--secondary-color);
+            color: var(--accent-color);
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 1rem;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            width: 100%;
+        }
+
+        .opcion-btn:hover:not(:disabled) {
+            background-color: var(--highlight-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .opcion-btn.correct {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+            color: white;
+        }
+        .opcion-btn.incorrect {
+            background-color: var(--error-color);
+            border-color: var(--error-color);
+            color: white;
+        }
+
+
+        button {
+            background-color: var(--highlight-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+            margin: 0.5rem;
+        }
+        
+        #siguiente-btn {
+            display: none;
+            background-color: var(--success-color);
+        }
+        #reiniciar-btn { display: none; }
+        
+        #feedback {
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            height: 30px;
+            font-weight: bold;
+        }
+
+        .feedback-correct { color: var(--success-color); }
+        .feedback-incorrect { color: var(--error-color); }
+        
+        .progress-bar-container {
+            width: 100%;
+            background-color: var(--neutral-color);
+            border-radius: 5px;
+            margin-bottom: 1.5rem;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 20px;
+            background: linear-gradient(90deg, #7b2cbf, #9d4edd);
+            border-radius: 5px;
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Detector de Estereotipos</h1>
+
+        <div id="info-display">
+            <span id="score">Calificación: 0 / 10</span>
+        </div>
+        
+        <div class="progress-bar-container">
+            <div id="progress-bar"></div>
+        </div>
+        
+        <h3 id="mision-nombre"></h3>
+        <div id="problema"></div>
+        
+        <div id="opciones-area"></div>
+        
+        <div class="controls">
+            <button id="siguiente-btn">Siguiente Caso</button>
+            <button id="reiniciar-btn">Nuevo Análisis</button>
+        </div>
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        const misiones = [
+            {
+                nombre: "Caso 1: Definición Clave",
+                problema: "Según lo estudiado, ¿cuál es la mejor definición de un estereotipo?",
+                opciones: [
+                    { texto: "Una opinión personal sobre alguien que no conocemos bien.", esCorrecta: false },
+                    { texto: "Un conjunto de ideas preestablecidas que generalizan características de un grupo.", esCorrecta: true },
+                    { texto: "Una descripción objetiva y real de cómo son las personas de un lugar.", esCorrecta: false },
+                    { texto: "Una broma que se hace sobre un grupo de personas.", esCorrecta: false }
+                ],
+                feedbackCorrecto: "¡Exacto! Son ideas generalizadas y preestablecidas.",
+                feedbackIncorrecto: "Casi. Recuerda que un estereotipo generaliza sobre todo un grupo."
+            },
+            {
+                nombre: "Caso 2: Estereotipo de Género",
+                problema: "En una reunión de trabajo, se necesita a alguien para tomar notas. El jefe dice: 'María, tú que eres mujer, seguro tienes mejor letra'. ¿Qué estereotipo se está usando?",
+                opciones: [
+                    { texto: "Un estereotipo de profesión: solo las secretarias toman notas.", esCorrecta: false },
+                    { texto: "Un estereotipo de edad: las personas mayores no saben usar computadoras.", esCorrecta: false },
+                    { texto: "Un estereotipo de género: asume una habilidad basada en ser mujer.", esCorrecta: true },
+                    { texto: "No es un estereotipo, es un halago a su caligrafía.", esCorrecta: false }
+                ],
+                feedbackCorrecto: "¡Correcto! Se asume una habilidad por el simple hecho de ser mujer.",
+                feedbackIncorrecto: "Presta atención a la justificación que da el jefe."
+            },
+            {
+                nombre: "Caso 3: Estereotipos en Publicidad",
+                problema: "Un anuncio de un producto de limpieza muestra exclusivamente a una mujer feliz limpiando su casa. ¿Qué idea refuerza este anuncio?",
+                opciones: [
+                    { texto: "Que la limpieza es una actividad divertida para todos.", esCorrecta: false },
+                    { texto: "Que el producto es muy eficaz y fácil de usar.", esCorrecta: false },
+                    { texto: "El estereotipo de que las tareas del hogar son responsabilidad de las mujeres.", esCorrecta: true },
+                    { texto: "Que las casas limpias hacen felices a las personas.", esCorrecta: false }
+                ],
+                feedbackCorrecto: "¡Muy bien! Este es un ejemplo clásico de roles de género en publicidad.",
+                feedbackIncorrecto: "Piensa en quién está haciendo la acción y qué mensaje social transmite."
+            },
+            {
+                nombre: "Caso 4: Estereotipo de Edad",
+                problema: "Un joven intenta explicarle a una persona mayor cómo usar un smartphone y dice: 'Es complicado, no sé si lo entienda'. ¿Cuál es el estereotipo aquí?",
+                opciones: [
+                    { texto: "Asumir que la tecnología es difícil para todas las personas.", esCorrecta: false },
+                    { texto: "Asumir que todas las personas mayores tienen problemas con la tecnología.", esCorrecta: true },
+                    { texto: "No hay estereotipo, solo está siendo precavido.", esCorrecta: false },
+                    { texto: "El estereotipo de que los jóvenes son impacientes.", esCorrecta: false }
+                ],
+                feedbackCorrecto: "¡Perfecto! Se generaliza una dificultad a todo un grupo por su edad.",
+                feedbackIncorrecto: "El comentario se enfoca en la edad de la persona como un obstáculo."
+            },
+             {
+                nombre: "Caso 5: Comunicación sin Estereotipos",
+                problema: "Un amigo te dice: 'Corres como niñita'. ¿Cuál sería la forma más respetuosa y efectiva de responder o reformular esa idea?",
+                opciones: [
+                    { texto: "Decirle: 'Gracias, las niñas son muy rápidas'.", esCorrecta: false },
+                    { texto: "Decirle: 'Mi forma de correr no tiene que ver con ser niño o niña'.", esCorrecta: true },
+                    { texto: "No decirle nada para no crear un conflicto.", esCorrecta: false },
+                    { texto: "Decirle: 'Pues tú corres como un anciano'.", esCorrecta: false }
+                ],
+                feedbackCorrecto: "¡Excelente! Esa respuesta cuestiona el estereotipo sin ser agresiva.",
+                feedbackIncorrecto: "Busca la opción que rompe la conexión entre una acción y un género."
+            }
+        ];
+
+        let misionActual = 0;
+        let misionData = {};
+        let puntuacion = 0;
+        
+        const misionNombreDisplay = document.getElementById('mision-nombre');
+        const problemaDiv = document.getElementById('problema');
+        const opcionesArea = document.getElementById('opciones-area');
+        const feedbackDiv = document.getElementById('feedback');
+        const siguienteBtn = document.getElementById('siguiente-btn');
+        const reiniciarBtn = document.getElementById('reiniciar-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreDisplay = document.getElementById('score');
+
+        function updateInfoDisplay() {
+            scoreDisplay.textContent = `Calificación: ${puntuacion} / 10`;
+        }
+
+        function updateProgressBar() {
+            const progress = (misionActual / misiones.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function cargarMision(index) {
+            const mision = misiones[index];
+            misionData = mision;
+            
+            misionNombreDisplay.textContent = mision.nombre;
+            problemaDiv.innerHTML = mision.problema;
+            opcionesArea.innerHTML = '';
+
+            mision.opciones.forEach(opcion => {
+                const button = document.createElement('button');
+                button.innerHTML = opcion.texto;
+                button.classList.add('opcion-btn');
+                button.addEventListener('click', () => verificarRespuesta(opcion, button));
+                opcionesArea.appendChild(button);
+            });
+            
+            feedbackDiv.textContent = 'Analiza el caso y selecciona la mejor opción.';
+            feedbackDiv.className = '';
+            
+            siguienteBtn.style.display = 'none';
+            reiniciarBtn.style.display = 'none';
+
+            updateProgressBar();
+            updateInfoDisplay();
+        }
+        
+        function verificarRespuesta(opcionSeleccionada, btnElement) {
+            const esCorrecto = opcionSeleccionada.esCorrecta;
+            
+            document.querySelectorAll('.opcion-btn').forEach(btn => {
+                btn.disabled = true;
+            });
+
+            if (esCorrecto) {
+                puntuacion += 2;
+                btnElement.classList.add('correct');
+                feedbackDiv.textContent = misionData.feedbackCorrecto;
+                feedbackDiv.className = 'feedback-correct';
+            } else {
+                btnElement.classList.add('incorrect');
+                feedbackDiv.textContent = misionData.feedbackIncorrecto;
+                feedbackDiv.className = 'feedback-incorrect';
+                // Mostrar la correcta
+                const correcta = opcionesArea.querySelector('button:not(.incorrect)');
+                misionData.opciones.forEach((opt, index) => {
+                    if (opt.esCorrecta) {
+                        opcionesArea.children[index].classList.add('correct');
+                    }
+                });
+            }
+             
+            if (misionActual < misiones.length - 1) {
+                siguienteBtn.style.display = 'inline-block';
+            } else {
+                setTimeout(() => {
+                    misionNombreDisplay.textContent = "¡Análisis Completado!";
+                    problemaDiv.innerHTML = `Calificación Final: ${puntuacion} / 10. ¡Gran trabajo promoviendo una comunicación respetuosa!`;
+                    opcionesArea.innerHTML = '';
+                    reiniciarBtn.style.display = 'inline-block';
+                    misionActual++;
+                    updateProgressBar();
+                }, 2000);
+            }
+            updateInfoDisplay();
+        }
+        
+        siguienteBtn.addEventListener('click', () => {
+            misionActual++;
+            if (misionActual < misiones.length) {
+                cargarMision(misionActual);
+            }
+        });
+
+        reiniciarBtn.addEventListener('click', () => {
+            misionActual = 0;
+            puntuacion = 0;
+            cargarMision(misionActual);
+        });
+
+        window.onload = () => {
+            cargarMision(misionActual);
+        };
+    </script>
+</body>
+</html>
